@@ -258,6 +258,7 @@
     let lastStatus = '';
     let armedThisPress = false;
     let pointerDown = false;
+    let gestureFired = false;
 
     // Un fallo ajeno al lector (p. ej. la música) nunca debe impedir
     // que el escáner avance ni que se complete el desbloqueo.
@@ -362,6 +363,14 @@
       call('onUnlock');
     }
 
+    /* La música solo puede arrancar tras reconocer la huella y dentro
+       del gesto real que la suelta (pointerup/touchend/keyup). */
+    function fireUnlockGesture() {
+      if (!finished || gestureFired) return;
+      gestureFired = true;
+      call('onUnlockGesture');
+    }
+
     /* ---- Eventos de puntero ---- */
     scanner.addEventListener('pointerdown', function (e) {
       if (e.button !== undefined && e.button !== 0) return;
@@ -370,7 +379,7 @@
       try { scanner.setPointerCapture(e.pointerId); } catch (err) { /* opcional */ }
       press();
     });
-    scanner.addEventListener('pointerup', function (e) { e.preventDefault(); pointerDown = false; release(false); });
+    scanner.addEventListener('pointerup', function (e) { e.preventDefault(); pointerDown = false; release(false); fireUnlockGesture(); });
     scanner.addEventListener('pointercancel', function () { pointerDown = false; release(true); });
     scanner.addEventListener('lostpointercapture', function () {
       if (pointerDown) { pointerDown = false; release(true); }
@@ -381,10 +390,13 @@
     // ventana reinicia el progreso (ratón, lápiz y táctil).
     window.addEventListener('pointerup', function () {
       if (pointerDown) { pointerDown = false; release(false); }
+      fireUnlockGesture();
     });
     window.addEventListener('pointercancel', function () {
       if (pointerDown) { pointerDown = false; release(true); }
     });
+    // Respaldo táctil para navegadores móviles sin Pointer Events.
+    window.addEventListener('touchend', function () { fireUnlockGesture(); }, { passive: true });
 
     /* ---- Teclado (accesibilidad) ---- */
     scanner.addEventListener('keydown', function (e) {
@@ -397,6 +409,7 @@
       if (e.key !== ' ' && e.key !== 'Enter' && e.key !== 'Spacebar') return;
       e.preventDefault();
       release(false);
+      fireUnlockGesture();
     });
     scanner.addEventListener('blur', function () { release(true); });
 

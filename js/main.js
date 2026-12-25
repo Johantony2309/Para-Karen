@@ -249,25 +249,13 @@
     }
 
     /* Se llama en el primer pointerdown del lector de huella:
-       desbloquea el permiso de reproducción en iOS/Safari. */
+       solo adelanta la descarga del MP3 durante la pulsación.
+       No reproduce nada hasta que la huella se reconozca. */
     function arm() {
       if (!audio || failed || armed) return;
-      ensureBuffering();
       armed = true;
-      wantPlaying = true;
-      loading = true;
-      if (pauseTimer) { window.clearTimeout(pauseTimer); pauseTimer = 0; }
-      if (raf) { cancelAnimationFrame(raf); raf = 0; }
-      applyVolume(0);
+      ensureBuffering();
       render();
-      safePlay().then(function () {
-        loading = false;
-        render();
-      }).catch(function () {
-        if (!unlockedOnce) { armed = false; wantPlaying = false; }
-        loading = false;
-        render();
-      });
     }
 
     /* Si se suelta la huella antes de completar, detenemos el audio silencioso. */
@@ -284,24 +272,29 @@
       render();
     }
 
-    /* Se llama al reconocer la huella: arranca y funde el volumen. */
+    /* Se llama SÍNCRONAMENTE desde el pointerup/touchend/keyup real
+       que suelta la huella ya reconocida: audio.play() se ejecuta
+       dentro del gesto del usuario, sin awaits ni timers previos. */
     function start() {
+      if (unlockedOnce) return;
       unlockedOnce = true;
       if (!audio || failed) { render(); return; }
-      ensureBuffering();
       wantPlaying = true;
       loading = true;
       clearFade();
+      applyVolume(0);
       render();
       safePlay().then(function () {
         loading = false;
         armed = true;
         fadeTo(targetVol, fadeInMs);
         render();
-      }).catch(function () {
+      }).catch(function (err) {
         loading = false;
         wantPlaying = false;
         armed = false;
+        applyVolume(0);
+        console.error('[Música] audio.play() rechazado al desbloquear:', err && err.name ? err.name + ': ' + err.message : err);
         render();
       });
     }
@@ -319,9 +312,10 @@
         loading = false;
         fadeTo(targetVol, 700);
         render();
-      }).catch(function () {
+      }).catch(function (err) {
         loading = false;
         wantPlaying = false;
+        console.error('[Música] audio.play() rechazado al pulsar reproducir:', err && err.name ? err.name + ': ' + err.message : err);
         render();
       });
     }
@@ -711,7 +705,6 @@
     function onUnlocked() {
       if (unlocked) return;
       unlocked = true;
-      Music.start();
       window.setTimeout(function () {
         if (window.scrollY > 0) {
           try { window.scrollTo(0, 0); } catch (e) { /* opcional */ }
@@ -738,7 +731,8 @@
       fp = window.FingerprintLock.init({
         onArm: function () { Music.arm(); },
         onRelease: function () { Music.cancelArm(); },
-        onUnlock: onUnlocked
+        onUnlock: onUnlocked,
+        onUnlockGesture: function () { if (unlocked) Music.start(); }
       });
     }
 
