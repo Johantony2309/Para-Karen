@@ -1510,6 +1510,9 @@ const CONSTELLATIONS={"Aql":[54,408,408,302,408,169,169,248,169,149],"And":[360,
       section.classList.add('is-finale');
       if (finaleEl) finaleEl.setAttribute('aria-hidden', 'false');
       if (controls) {
+        if (controls.contains(document.activeElement)) {
+          try { document.activeElement.blur(); } catch (e) { /* opcional */ }
+        }
         controls.setAttribute('aria-hidden', 'true');
         if ('inert' in controls) controls.inert = true;
       }
@@ -1532,7 +1535,12 @@ const CONSTELLATIONS={"Aql":[54,408,408,302,408,169,169,248,169,149],"And":[360,
       if (!finaleActive) return;
       finaleActive = false;
       section.classList.remove('is-finale');
-      if (finaleEl) finaleEl.setAttribute('aria-hidden', 'true');
+      if (finaleEl) {
+        if (finaleEl.contains(document.activeElement)) {
+          try { document.activeElement.blur(); } catch (e) { /* opcional */ }
+        }
+        finaleEl.setAttribute('aria-hidden', 'true');
+      }
       if (controls) {
         controls.setAttribute('aria-hidden', 'false');
         if ('inert' in controls) controls.inert = false;
