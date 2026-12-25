@@ -1,0 +1,412 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0a0204">
+  <meta name="description" content="Una experiencia romántica hecha con amor: nuestro tiempo, nuestros recuerdos y el cielo de la noche en que empezó nuestra historia.">
+  <title>Tú y yo</title>
+
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%23e0244a' d='M12 21s-7.5-4.6-10-9.3C.3 8.2 2.3 4.5 5.9 4.5c2.2 0 3.9 1.2 4.6 2.7.3.6.9.6 1.2 0 .7-1.5 2.4-2.7 4.6-2.7 3.6 0 5.6 3.7 3.9 7.2C19.5 16.4 12 21 12 21z'/%3E%3C/svg%3E">
+
+  <link rel="stylesheet" href="css/styles.css?v=9">
+
+  <!-- Fuentes críticas de la pantalla de desbloqueo: se descargan con
+       máxima prioridad para que el título aparezca con su tipografía
+       definitiva sin esperar al resto de la página. -->
+  <link rel="preload" as="font" type="font/woff2" href="assets/fonts/great-vibes-400.woff2" crossorigin>
+  <link rel="preload" as="font" type="font/woff2" href="assets/fonts/montserrat-500.woff2" crossorigin>
+  <link rel="preload" as="font" type="font/woff2" href="assets/fonts/montserrat-400.woff2" crossorigin>
+
+  <script defer src="js/config.js?v=9"></script>
+  <script defer src="js/unlock.js?v=3"></script>
+  <script defer src="js/gallery.js?v=3"></script>
+  <script defer src="js/sky.js?v=6"></script>
+  <script defer src="js/letter.js?v=6"></script>
+  <script defer src="js/main.js?v=7"></script>
+</head>
+<body class="is-locked">
+
+  <!-- ============================================================
+       1 · PANTALLA DE DESBLOQUEO (simulación, sin datos reales)
+       ============================================================ -->
+  <section id="unlock" class="unlock" role="dialog" aria-modal="true" aria-labelledby="unlock-title" aria-describedby="unlock-hint">
+    <canvas id="unlock-hearts" class="unlock__hearts" aria-hidden="true"></canvas>
+    <div class="unlock__aura" aria-hidden="true"></div>
+
+    <div class="unlock__content">
+      <p class="unlock__eyebrow" data-bind="unlock.eyebrow"></p>
+      <h1 class="unlock__title" id="unlock-title" data-bind="unlock.title">Para ti, mi amor</h1>
+      <p class="unlock__for" data-bind="couple.partnerName"></p>
+
+      <div class="scanner" id="scanner" role="button" tabindex="0"
+           aria-label="Mantén presionada la huella para desbloquear"
+           aria-describedby="unlock-hint">
+        <span class="scanner__halo" aria-hidden="true"></span>
+
+        <svg class="scanner__ring" viewBox="0 0 320 320" aria-hidden="true">
+          <defs>
+            <linearGradient id="scanGrad" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0" stop-color="#ff1e46"/>
+              <stop offset=".55" stop-color="#ff5d68"/>
+              <stop offset="1" stop-color="#ffd08a"/>
+            </linearGradient>
+            <radialGradient id="scanCore" cx="50%" cy="50%" r="50%">
+              <stop offset="0" stop-color="#ff2448" stop-opacity=".34"/>
+              <stop offset=".68" stop-color="#c8102e" stop-opacity=".08"/>
+              <stop offset="1" stop-color="#000000" stop-opacity="0"/>
+            </radialGradient>
+          </defs>
+          <circle cx="160" cy="160" r="140" fill="url(#scanCore)"/>
+          <circle class="scanner__track" cx="160" cy="160" r="148"/>
+          <circle class="scanner__ticks" cx="160" cy="160" r="156" pathLength="100"/>
+          <circle class="scanner__progress" id="scan-progress" cx="160" cy="160" r="148" pathLength="100" transform="rotate(-90 160 160)"/>
+        </svg>
+
+        <svg class="scanner__fp" viewBox="0 0 220 260" aria-hidden="true">
+          <defs>
+            <linearGradient id="fpGrad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stop-color="#ff97a4"/>
+              <stop offset=".42" stop-color="#ff2a4d"/>
+              <stop offset="1" stop-color="#ff6d4d"/>
+            </linearGradient>
+          </defs>
+          <g id="fp-ridges" fill="none" stroke="url(#fpGrad)" stroke-width="6.4" stroke-linecap="round"></g>
+          <g id="fp-core" fill="none" stroke="url(#fpGrad)" stroke-width="6.4" stroke-linecap="round"></g>
+        </svg>
+
+        <span class="scanner__laser" aria-hidden="true"></span>
+        <span class="scanner__burst" aria-hidden="true"></span>
+      </div>
+
+      <p class="unlock__status" id="unlock-status" aria-live="polite" data-bind="unlock.hint">Mantén presionada la huella</p>
+
+      <div class="unlock__readout" aria-hidden="true">
+        <div class="unlock__meter"><span class="unlock__meter-fill" id="unlock-fill"></span></div>
+        <span class="unlock__percent" id="unlock-percent">0%</span>
+      </div>
+
+      <p class="unlock__note" data-bind="unlock.note"></p>
+    </div>
+  </section>
+
+  <!-- ============================================================
+       Fondo ambiental (rosas / granate → cielo nocturno)
+       ============================================================ -->
+  <div class="ambient" aria-hidden="true">
+    <div class="ambient__base"></div>
+    <div class="ambient__night" id="ambient-night"></div>
+    <div class="ambient__vignette"></div>
+  </div>
+  <canvas id="fx-canvas" class="fx-canvas" aria-hidden="true"></canvas>
+
+  <main id="contenido">
+
+    <!-- ============================================================
+         2 · PANTALLA PRINCIPAL + 3 · CONTADOR
+         ============================================================ -->
+    <section id="inicio" class="hero" aria-labelledby="hero-title">
+      <div class="hero__roses" aria-hidden="true">
+        <img class="hero__rose hero__rose--tl" src="assets/images/rosas-ramo.webp" alt="" width="1700" height="1133" decoding="async">
+        <img class="hero__rose hero__rose--tr" src="assets/images/rosas-ramo.webp" alt="" width="1700" height="1133" decoding="async">
+        <img class="hero__rose hero__rose--bl" src="assets/images/rosa-sola.webp" alt="" width="1100" height="734" decoding="async">
+        <img class="hero__rose hero__rose--br" src="assets/images/rosa-sola.webp" alt="" width="1100" height="734" decoding="async">
+      </div>
+      <div class="hero__glow" aria-hidden="true"></div>
+
+      <div class="hero__content">
+        <p class="hero__kicker hero-anim hero-anim--1" data-bind="hero.kicker"></p>
+
+        <h1 class="hero__title hero-anim hero-anim--2" id="hero-title" aria-label="Tú y yo">
+          <span class="hero__word" aria-hidden="true">Tú</span>
+          <span class="hero__and" aria-hidden="true">y</span>
+          <span class="hero__word" aria-hidden="true">yo</span>
+        </h1>
+
+        <p class="hero__for hero-anim hero-anim--3" data-bind="hero.forLine">Para mi amor lindo, que lleva el hermoso nombre de Karen</p>
+
+        <div class="ornament hero-anim hero-anim--4" aria-hidden="true">
+          <span class="ornament__line"></span>
+          <span class="ornament__gem"></span>
+          <span class="ornament__line ornament__line--r"></span>
+        </div>
+
+        <!-- Dedicatoria: cada párrafo viene de js/config.js -->
+        <div class="hero__letter" data-bind-list="hero.welcome" aria-label="Dedicatoria"></div>
+        <p class="hero__sign hero-anim hero-anim--6" data-bind="hero.sign"></p>
+
+        <!-- 3 · Contador de nuestra relación -->
+        <div class="counter hero-anim hero-anim--7" id="contador" role="timer" aria-label="Tiempo transcurrido desde que comenzó nuestra relación">
+          <p class="counter__kicker" data-bind="counter.eyebrow"></p>
+          <div class="counter__grid" aria-hidden="true">
+            <div class="counter__cell">
+              <span class="counter__value" id="count-days">00</span>
+              <span class="counter__label" data-bind="counter.days">Días</span>
+            </div>
+            <span class="counter__sep"></span>
+            <div class="counter__cell">
+              <span class="counter__value" id="count-hours">00</span>
+              <span class="counter__label" data-bind="counter.hours">Horas</span>
+            </div>
+            <span class="counter__sep"></span>
+            <div class="counter__cell">
+              <span class="counter__value" id="count-minutes">00</span>
+              <span class="counter__label" data-bind="counter.minutes">Minutos</span>
+            </div>
+            <span class="counter__sep"></span>
+            <div class="counter__cell">
+              <span class="counter__value" id="count-seconds">00</span>
+              <span class="counter__label" data-bind="counter.seconds">Segundos</span>
+            </div>
+          </div>
+          <p class="counter__since" data-bind="counter.since"></p>
+          <p class="sr-only" id="counter-sr" aria-live="off"></p>
+        </div>
+      </div>
+
+      <a class="hero__cue hero-anim hero-anim--8" href="#recuerdos" aria-label="Bajar a nuestros recuerdos">
+        <span data-bind="hero.cue">Desliza</span>
+        <span class="hero__cue-line" aria-hidden="true"></span>
+      </a>
+    </section>
+
+    <!-- ============================================================
+         4 · GALERÍA DE NUESTROS RECUERDOS
+         ============================================================ -->
+    <section id="recuerdos" class="memories" aria-labelledby="memories-title">
+      <div class="memories__decor" aria-hidden="true">
+        <img class="memories__rose memories__rose--left" src="assets/images/rosa-sola.webp" alt="" loading="lazy" decoding="async">
+        <img class="memories__rose memories__rose--right" src="assets/images/rosas-par.webp" alt="" loading="lazy" decoding="async">
+      </div>
+
+      <header class="section-head reveal">
+        <p class="eyebrow" data-bind="gallery.eyebrow"></p>
+        <h2 class="script-title" id="memories-title" data-bind="gallery.title"></h2>
+        <p class="section-sub" data-bind="gallery.subtitle"></p>
+      </header>
+
+      <div class="carousel reveal" id="carousel" aria-roledescription="carrusel" aria-label="Galería de nuestros recuerdos">
+        <div class="carousel__viewport" id="carousel-viewport" tabindex="0"
+             aria-label="Fotografías de nuestros recuerdos. Usa las flechas izquierda y derecha para navegar.">
+          <div class="carousel__track" id="carousel-track"></div>
+          <div class="carousel__glow" aria-hidden="true"></div>
+        </div>
+
+        <button type="button" class="carousel__btn carousel__btn--prev" id="carousel-prev" aria-label="Recuerdo anterior">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 5.5 8 12l6.5 6.5"/></svg>
+        </button>
+        <button type="button" class="carousel__btn carousel__btn--next" id="carousel-next" aria-label="Siguiente recuerdo">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.5 5.5 16 12l-6.5 6.5"/></svg>
+        </button>
+      </div>
+
+      <div class="carousel__dots reveal" id="carousel-dots" role="tablist" aria-label="Elegir recuerdo"></div>
+      <p class="carousel__hint reveal" data-bind="gallery.hint"></p>
+    </section>
+
+    <!-- ============================================================
+         5 · EL CIELO CUANDO COMENZÓ NUESTRA HISTORIA
+         ============================================================ -->
+    <section id="cielo" class="sky" aria-labelledby="sky-title">
+      <div class="sky__stage" id="sky-stage">
+        <canvas id="sky-canvas" class="sky__canvas" aria-label="Cielo nocturno simulado sobre la ciudad donde comenzó la relación. Arrastra para mirar alrededor."></canvas>
+        <div class="sky__flash" id="sky-flash" aria-hidden="true"></div>
+        <div class="sky__scrim sky__scrim--top" aria-hidden="true"></div>
+        <div class="sky__scrim sky__scrim--bottom" aria-hidden="true"></div>
+
+        <div class="sky__ui">
+          <header class="sky__head">
+            <p class="sky__eyebrow" data-bind="sky.eyebrow"></p>
+            <h2 class="sky__title" id="sky-title" data-bind="sky.title"></h2>
+            <p class="sky__intro" data-bind="sky.intro"></p>
+          </header>
+
+          <div class="sky__hud" id="sky-hud" aria-live="off">
+            <span class="sky__tag" id="sky-tag">Ahora</span>
+            <p class="sky__clock">
+              <span id="sky-date"></span>
+              <span class="sky__dot" aria-hidden="true">·</span>
+              <span id="sky-time"></span>
+            </p>
+            <p class="sky__place" id="sky-place"></p>
+          </div>
+
+          <div class="sky__controls" id="sky-controls">
+            <div class="sky__timeline">
+              <span class="sky__tick sky__tick--start" id="sky-tick-start"></span>
+              <div class="sky__slider-wrap">
+                <input type="range" id="sky-slider" class="sky__slider" min="0" max="1000" step="1" value="1000"
+                       aria-label="Retrocede en el tiempo: a la derecha está hoy y a la izquierda la noche en que comenzó nuestra historia">
+              </div>
+              <span class="sky__tick sky__tick--end" id="sky-tick-end">Hoy</span>
+            </div>
+
+            <button type="button" class="sky__hold" id="sky-hold" aria-label="Mantén presionado para retroceder en el tiempo">
+              <span class="sky__hold-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24"><path d="M11.2 7.2 5.6 12l5.6 4.8V7.2Zm7 0L12.6 12l5.6 4.8V7.2Z" fill="currentColor"/></svg>
+              </span>
+              <span class="sky__hold-text" id="sky-hold-text" data-bind="sky.hold"></span>
+            </button>
+
+            <p class="sky__drag-hint" id="sky-drag-hint" aria-hidden="true">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16M7 8l-4 4 4 4M17 8l4 4-4 4"/></svg>
+              <span data-bind="sky.dragHint"></span>
+            </p>
+          </div>
+
+          <div class="sky__finale" id="sky-finale" aria-hidden="true">
+            <div class="ornament ornament--sky" aria-hidden="true">
+              <span class="ornament__line"></span>
+              <span class="ornament__gem"></span>
+              <span class="ornament__line ornament__line--r"></span>
+            </div>
+            <p class="sky__finale-kicker" id="sky-finale-kicker"></p>
+            <p class="sky__dedication" data-bind="sky.dedication"></p>
+            <p class="sky__finale-meta" id="sky-finale-meta"></p>
+            <button type="button" class="sky__again" id="sky-again" data-bind="sky.back">Volver a vivir el presente</button>
+          </div>
+
+          <p class="sky__credits" data-bind="sky.credits"></p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================================================
+         6 · UNA CARTA PARA TI (cierre de la experiencia)
+         ============================================================ -->
+    <section id="carta" class="letter" aria-labelledby="letter-title">
+      <div class="letter__glow" aria-hidden="true"></div>
+
+      <header class="section-head reveal">
+        <p class="eyebrow" data-bind="letter.eyebrow"></p>
+        <h2 class="script-title" id="letter-title" data-bind="letter.title"></h2>
+        <p class="section-sub letter__instruction" data-bind="letter.instruction"></p>
+      </header>
+
+      <div class="letter-stage reveal" id="letter-stage">
+
+        <!-- Sobre interactivo -->
+        <div class="envelope" id="envelope" role="button" tabindex="0"
+             aria-expanded="false" aria-controls="letter-card" aria-label="Abrir la carta">
+          <span class="envelope__halo" aria-hidden="true"></span>
+
+          <span class="envelope__petals" aria-hidden="true">
+            <i class="env-petal" style="--i:0"></i>
+            <i class="env-petal" style="--i:1"></i>
+            <i class="env-petal" style="--i:2"></i>
+            <i class="env-petal" style="--i:3"></i>
+            <i class="env-petal" style="--i:4"></i>
+            <i class="env-petal" style="--i:5"></i>
+          </span>
+
+          <span class="envelope__sparks" aria-hidden="true">
+            <i class="env-spark" style="--i:0"></i>
+            <i class="env-spark" style="--i:1"></i>
+            <i class="env-spark" style="--i:2"></i>
+            <i class="env-spark" style="--i:3"></i>
+            <i class="env-spark" style="--i:4"></i>
+          </span>
+
+          <div class="envelope__box">
+            <div class="envelope__sheet" aria-hidden="true">
+              <span class="env-line"></span>
+              <span class="env-line"></span>
+              <span class="env-line"></span>
+            </div>
+            <div class="envelope__flap" aria-hidden="true"><span class="envelope__flap-face"></span></div>
+            <div class="envelope__front" aria-hidden="true"></div>
+            <div class="envelope__seal" aria-hidden="true">
+              <span class="envelope__seal-halo"></span>
+              <span class="envelope__seal-half envelope__seal-half--l">
+                <svg viewBox="0 0 24 24"><path d="M12 21s-7.5-4.6-10-9.3C.3 8.2 2.3 4.5 5.9 4.5c2.2 0 3.9 1.2 4.6 2.7.3.6.9.6 1.2 0 .7-1.5 2.4-2.7 4.6-2.7 3.6 0 5.6 3.7 3.9 7.2C19.5 16.4 12 21 12 21z"/></svg>
+              </span>
+              <span class="envelope__seal-half envelope__seal-half--r">
+                <svg viewBox="0 0 24 24"><path d="M12 21s-7.5-4.6-10-9.3C.3 8.2 2.3 4.5 5.9 4.5c2.2 0 3.9 1.2 4.6 2.7.3.6.9.6 1.2 0 .7-1.5 2.4-2.7 4.6-2.7 3.6 0 5.6 3.7 3.9 7.2C19.5 16.4 12 21 12 21z"/></svg>
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <p class="envelope__hint" id="envelope-hint" data-bind="letter.hintOpen"></p>
+
+        <!-- Carta -->
+        <article class="letter-card" id="letter-card" hidden aria-labelledby="letter-card-title">
+          <div class="letter-card__frame">
+            <header class="letter-card__head">
+              <p class="letter-card__eyebrow" data-bind="letter.headingNote"></p>
+              <h3 class="letter-card__title" id="letter-card-title" tabindex="-1" data-bind="letter.heading"></h3>
+              <span class="ornament ornament--card" aria-hidden="true">
+                <span class="ornament__line"></span>
+                <span class="ornament__gem"></span>
+                <span class="ornament__line ornament__line--r"></span>
+              </span>
+              <button type="button" class="letter-card__close" id="letter-close" aria-label="Cerrar la carta">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+              </button>
+            </header>
+
+            <div class="letter-card__scroll" id="letter-scroll" tabindex="0">
+              <div class="letter-card__body" data-bind-list="letter.body" aria-label="Dedicatoria completa"></div>
+              <div class="letter-card__sign" data-bind-list="letter.sign" aria-label="Firma"></div>
+
+              <div class="letter-card__after reveal">
+                <span class="ornament ornament--card" aria-hidden="true">
+                  <span class="ornament__line"></span>
+                  <span class="ornament__gem"></span>
+                  <span class="ornament__line ornament__line--r"></span>
+                </span>
+              </div>
+            </div>
+          </div>
+        </article>
+      </div>
+    </section>
+  </main>
+
+  <!-- ============================================================
+       6 · REPRODUCTOR FLOTANTE (una sola canción, sin reinicios)
+       ============================================================ -->
+  <aside class="player is-missing" id="player" aria-label="Reproductor de música">
+    <button type="button" class="player__toggle" id="player-toggle" aria-pressed="false" aria-label="Reproducir la canción">
+      <span class="player__disc" aria-hidden="true">
+        <svg class="player__icon player__icon--play" viewBox="0 0 24 24"><path d="M8.2 5.4v13.2L19 12 8.2 5.4Z" fill="currentColor"/></svg>
+        <svg class="player__icon player__icon--pause" viewBox="0 0 24 24"><rect x="6.8" y="5.2" width="3.8" height="13.6" rx="1.2" fill="currentColor"/><rect x="13.4" y="5.2" width="3.8" height="13.6" rx="1.2" fill="currentColor"/></svg>
+      </span>
+    </button>
+    <div class="player__info">
+      <p class="player__title" id="player-title">[CANCIÓN]</p>
+      <p class="player__artist" id="player-artist">[ARTISTA]</p>
+    </div>
+    <div class="player__eq" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
+    <span class="player__badge" id="player-badge">Pendiente</span>
+  </aside>
+
+  <!-- ============================================================
+       VISOR DE FOTOGRAFÍAS (ampliar)
+       ============================================================ -->
+  <div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-label="Fotografía ampliada" aria-hidden="true" hidden>
+    <button type="button" class="lightbox__close" id="lightbox-close" aria-label="Cerrar fotografía">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+    </button>
+    <button type="button" class="lightbox__nav lightbox__nav--prev" id="lightbox-prev" aria-label="Fotografía anterior">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 5.5 8 12l6.5 6.5"/></svg>
+    </button>
+    <figure class="lightbox__frame">
+      <div class="lightbox__photo">
+        <img id="lightbox-img" src="" alt="">
+      </div>
+      <figcaption class="lightbox__foot">
+        <span class="lightbox__caption" id="lightbox-caption"></span>
+        <span class="lightbox__count" id="lightbox-count"></span>
+      </figcaption>
+    </figure>
+    <button type="button" class="lightbox__nav lightbox__nav--next" id="lightbox-next" aria-label="Siguiente fotografía">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.5 5.5 16 12l-6.5 6.5"/></svg>
+    </button>
+  </div>
+
+  <noscript>
+    <p class="noscript">Activa JavaScript para vivir esta experiencia completa.</p>
+  </noscript>
+</body>
+</html>
